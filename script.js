@@ -86,8 +86,8 @@ if (contactForm) {
         if (!subjectField.value.trim()) {
 
             document.getElementById("aiheError")
-                .textContent = "";
-                "Anna aihe.";
+                .textContent = "Anna aihe.";
+                
 
             firstInvalid ??= subjectField;
 
@@ -99,8 +99,8 @@ if (contactForm) {
         if (!messageField.value.trim()) {
 
             document.getElementById("viestiError")
-                .textContent = "";
-                "Anna viesti.";
+                .textContent = "Anna viesti.";
+                
 
             firstInvalid ??= messageField;
 
@@ -130,27 +130,37 @@ let selectedEvenings = [];
 
 const calendarBody = document.getElementById("calendarBody");
 
-async function fetchWithRetry(url) {
-    const response = await fetch(url);
+async function fetchWithRetry(url, tries = 3) {
+    const status = document.getElementById("calendarStatus");
 
-    if (response.status === 429) {
-        const errorData = await response.json();
+    for(let attempt = 1; attempt <= tries; attempt++) {
+        const response = await fetch(url);
 
-        const waitSeconds =
-            Number(errorData.retry_after) || 3;
+        if (response.status === 429) {
+            const errorData = await response.json();
+            const waitSeconds = Number(errorData.retry_after) || 3;
 
-        await new Promise(resolve =>
-            setTimeout(resolve, waitSeconds * 1000)
-        );
+            if (status) {
+                status.textContent =
+                    `Liian monta pyyntöä. Odotetaan ${waitSeconds} sekuntia ennen uudelleenyritystä...`;
+            }
 
-        return fetchWithRetry(url);
+            await new Promise(resolve =>
+                setTimeout(resolve, waitSeconds * 1000)
+            );
+
+            continue;
+
+        }
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        return response.json();
     }
 
-    if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-    }
-
-    return response.json();
+    throw new Error("Liian monta epäonnistunutta yritystä.");
 }
 
 async function loadApiData() {
@@ -172,6 +182,8 @@ async function loadApiData() {
         );
 
         saunaData = itemsResponse.items || [];
+
+        renderSaunas(saunaData);
 
         updateCompanyInfo();
         renderCalendar();
@@ -202,9 +214,9 @@ function updateCompanyInfo() {
 
     companyInfo.innerHTML = `
         <h3>${customerData.company}</h3>
-        <p>${customerData.type}</p>
-        <p>${customerData.town}</p>
-        <p>Aukiolo: ${customerData.evening}</p>
+        <p>${customerData.type ?? ""}</p>
+        <p>${customerData.town ?? ""}</p>
+        <p>Aukiolo: ${customerData.evening ?? "Ei tiedossa"}</p>
     `;
 }
 
@@ -504,44 +516,62 @@ if (searchBtn) {
     });
 }
 
-const saunaSearch =
-    document.getElementById("saunaSearch");
+const searchInput = document.getElementById("saunaSearch");
 
-if (saunaSearch) {
+if (searchInput) {
+    searchInput.addEventListener("input", () => {
 
-    saunaSearch.addEventListener(
-        "input",
-        () => {
+        const term = searchInput.value.toLowerCase();
 
-            const value =
-                saunaSearch.value.toLowerCase();
+        const filtered = saunaData.filter(sauna =>
+            (sauna.name || "")
+                .toLowerCase()
+                .includes(term)
+        );
 
-            const saunat =
-                document.querySelectorAll(
-                    ".sauna-osio"
-                );
+        renderSaunas(filtered);
 
-            let visible = 0;
+        const filterStatus =
+            document.getElementById("filterStatus");
 
-            saunat.forEach(sauna => {
-
-                const show =
-                    sauna.id
-                        .toLowerCase()
-                        .includes(value);
-
-                sauna.style.display =
-                    show ? "flex" : "none";
-
-                if (show) visible++;
-            });
-
-            document.getElementById(
-                "filterStatus"
-            ).textContent =
-                `Näytetään ${visible} saunaa`;
+        if (filterStatus) {
+            if (term === "") {
+                filterStatus.textContent =
+                    "Näytetään kaikki saunat";
+            } else {
+                filterStatus.textContent =
+                    `Näytetään ${filtered.length} saunaa`;
+            }
         }
-    );
+    });
+}
+
+function renderSaunas(saunas) {
+    const saunaList = document.getElementById("saunaList");
+
+    if (!saunaList) return;
+
+    if (!saunas.length) {
+        saunaList.innerHTML =
+            "<li>Hakua vastaavia saunoja ei löytynyt.</li>";
+        return;
+    }
+
+    saunaList.innerHTML = saunas
+        .map(sauna => `
+            <li class="sauna-osio ${sauna.id}">
+                <div class="sauna-overlay">
+                    <h2>${sauna.name}</h2>
+                    <p>${sauna.capacity} henkilöä</p>
+                    <a
+                        href="index.html#varauslomake"
+                        class="varaa-btn">
+                        Varaa sauna
+                    </a>
+                </div>
+            </li>
+        `)
+        .join("");
 }
 
 loadApiData();
