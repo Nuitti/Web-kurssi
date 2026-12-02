@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://nuitti.github.io/Web-kurssi/sitemap.xml
