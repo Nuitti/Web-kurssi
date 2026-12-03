@@ -4,8 +4,8 @@
 |----------|----------|----------|
 | Siirretty | 17.1MB | xx |
 | Pyynnöt | 11 | xx |
-| Lighthouse | xx | xx |
-| LCP | xx | xx |
+| Lighthouse | 67 | xx |
+| LCP | 50.8S | xx |
 
 ## Mitä muutin
 
