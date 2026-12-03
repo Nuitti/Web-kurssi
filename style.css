@@ -495,6 +495,10 @@ textarea {
 }
 
 .sauna-osio {
+    min-height: 400px;
+    width: 70%;
+    max-width: 900px;
+    margin: 0 auto;
     height: 90vh;
     display: flex;
     align-items: center;
@@ -503,19 +507,20 @@ textarea {
     background-size: cover;
     background-position: center;
     background-attachment: fixed;
+    background-repeat: no-repeat;
 
     border-bottom: 4px solid #2f8ca0;
 }
 
-#savusauna {
+.smoke {
     background-image: url("Kuvat/Savusauna.webp");
 }
 
-#rantasauna {
+.lakeside {
     background-image: url("Kuvat/sauna2.webp");
 }
 
-#mokkisauna {
+.cabin {
     background-image: url("Kuvat/sauna1.webp");
 }
 
