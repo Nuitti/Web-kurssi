@@ -2,8 +2,8 @@
 
 | Mittari | Ennen | Jälkeen |
 |----------|----------|----------|
-| Siirretty | xx | xx |
-| Pyynnöt | xx | xx |
+| Siirretty | 17.1MB | xx |
+| Pyynnöt | 11 | xx |
 | Lighthouse | xx | xx |
 | LCP | xx | xx |
 
