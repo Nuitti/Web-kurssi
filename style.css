@@ -830,6 +830,55 @@ img {
     margin: 0 auto;
 }
 
+.sauna-popover {
+    border: none;
+    border-radius: 16px;
+    padding: 1.5rem;
+    max-width: 360px;
+    background: #1f2937;
+    color: white;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+
+.sauna-popover::backdrop {
+    background: rgba(0,0,0,0.4);
+}
+
+.sauna-popover h3 {
+    margin-top: 0;
+    text-align: center;
+    border-bottom: 1px solid rgba(255,255,255,0.2);
+    padding-bottom: 0.5rem;
+}
+
+.popover-item {
+    padding: 0.8rem 0;
+    border-bottom: 1px solid rgba(255,255,255,0.15);
+}
+
+.popover-item:last-child {
+    border-bottom: none;
+}
+
+.popover-item h4 {
+    margin: 0 0 0.4rem 0;
+    color: #7dd3fc;
+}
+
+.popover-item p {
+    margin: 0.2rem 0;
+}
+
+button[popovertarget] {
+    background: #005f73;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 0.8rem 1.4rem;
+    cursor: pointer;
+    font-weight: 600;
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
