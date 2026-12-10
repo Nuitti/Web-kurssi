@@ -574,5 +574,37 @@ function renderSaunas(saunas) {
         .join("");
 }
 
+const author = review.author ||
+"Anonyymi";
+
+const filtered = reviews.filter(review => review.rating >= 4);
+
+localStorage.setItem("highRatings",checkbox.checked);
+
+const saved = localStorage.getItem("highRatings") === "true;"
+
+checkbox.checked = saved;
+
+element.textContent = review.text;
+
+const API_URL = https://vectorsigma.org/briefer/api/v1/reviews?customer=N&lang=fi:
+
+async function loadApiData(){
+
+try{
+    const response =await fetch(API_URL);
+
+    if(!response.ok) {
+        throw new Error();
+    }
+    const reviews = await response.json();
+
+        renderReviews(reviews);
+    
+} catch(error) {
+
+    document.getElementById ("reviewsList").innerHTML = <p>Arvosteluja ei ole tällä hetkellä saatavilla.</p>
+
+
 loadApiData();
 
