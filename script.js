@@ -137,8 +137,8 @@ async function fetchWithRetry(url, tries = 3) {
         const response = await fetch(url);
 
         if (response.status === 429) {
-            const errorData = await response.json();
-            const waitSeconds = Number(errorData.retry_after) || 3;
+            const errorData = await response.json().catch(() => ({}));
+            const waitSeconds = Math.min(Math.max(Number(errorData.retry_after) || 3, 1), 10);
 
             if (status) {
                 status.textContent =
@@ -181,7 +181,7 @@ async function loadApiData() {
             "https://vectorsigma.org/briefer/api/v1/items?customer=6&lang=fi"
         );
 
-        saunaData = itemsResponse.items || [];
+        saunaData = Array.isArray(itemsResponse) ? itemsResponse : (itemsResponse.items || []);
 
         renderSaunas(saunaData);
 
@@ -243,7 +243,7 @@ function renderCalendar() {
 
     const firstSauna = saunaData[0];
 
-    firstSauna.evenings.forEach((evening, index) => {
+    (firstSauna.evenings || []).slice(0, 14).forEach((evening, index) => {
 
         const header =
             document.getElementById(`date${index}`);
@@ -271,7 +271,7 @@ function renderCalendar() {
 
         row.appendChild(saunaCell);
 
-       sauna.evenings.forEach(evening => {
+       (sauna.evenings || []).slice(0, 14).forEach(evening => {
 
             const cell = document.createElement("td");
 
@@ -330,7 +330,7 @@ function varaa(sauna, paiva, hinta) {
 
     const yhteensa =
         selectedEvenings.reduce(
-            (sum, item) => sum + item.hinta,
+            (sum, item) => sum + Number(item.hinta || 0),
             0
         );
 
@@ -485,7 +485,7 @@ if (searchBtn) {
 
         saunaData.forEach(sauna => {
 
-            const ilta = sauna.evenings.find(
+            const ilta = (sauna.evenings || []).find(
                 evening =>
                     evening.date === searchDate &&
                     evening.free
@@ -574,37 +574,58 @@ function renderSaunas(saunas) {
         .join("");
 }
 
-const author = review.author ||
-"Anonyymi";
+// REVIEWS: independent from the sauna/calendar API requests.
+const reviewsList = document.getElementById("reviewsList");
+const highRatingsCheckbox = document.getElementById("highRatings");
+let allReviews = [];
 
-const filtered = reviews.filter(review => review.rating >= 4);
-
-localStorage.setItem("highRatings",checkbox.checked);
-
-const saved = localStorage.getItem("highRatings") === "true;"
-
-checkbox.checked = saved;
-
-element.textContent = review.text;
-
-const API_URL = https://vectorsigma.org/briefer/api/v1/reviews?customer=N&lang=fi:
-
-async function loadApiData(){
-
-try{
-    const response =await fetch(API_URL);
-
-    if(!response.ok) {
-        throw new Error();
+function renderReviews() {
+    if (!reviewsList) return;
+    reviewsList.replaceChildren();
+    const visible = highRatingsCheckbox?.checked
+        ? allReviews.filter(review => Number(review.rating) >= 4)
+        : allReviews;
+    if (!visible.length) {
+        reviewsList.textContent = "Näillä valinnoilla ei löytynyt arvosteluja.";
+        return;
     }
-    const reviews = await response.json();
+    for (const review of visible) {
+        const article = document.createElement("article");
+        article.className = "review-card";
+        const heading = document.createElement("h3");
+        heading.textContent = String(review.author || review.name || "Anonyymi");
+        const rating = document.createElement("p");
+        const stars = Number(review.rating);
+        rating.textContent = Number.isFinite(stars) && stars >= 0 && stars <= 5
+            ? `Arvosana: ${stars}/5 ★` : "Arvosanaa ei ilmoitettu";
+        const text = document.createElement("p");
+        text.textContent = String(review.text || review.comment || review.review || "Ei kirjallista arvostelua.");
+        article.append(heading, rating, text);
+        reviewsList.append(article);
+    }
+}
 
-        renderReviews(reviews);
-    
-} catch(error) {
+async function loadReviews() {
+    if (!reviewsList) return;
+    reviewsList.textContent = "Arvosteluja ladataan...";
+    try {
+        const data = await fetchWithRetry("https://vectorsigma.org/briefer/api/v1/reviews?customer=6&lang=fi");
+        const entries = Array.isArray(data) ? data : (data.reviews || data.items || []);
+        if (!Array.isArray(entries)) throw new Error("Tuntematon arvostelujen tietomuoto");
+        allReviews = entries;
+        renderReviews();
+    } catch (error) {
+        console.error("Arvostelujen lataus epäonnistui:", error);
+        reviewsList.textContent = "Arvosteluja ei ole tällä hetkellä saatavilla.";
+    }
+}
 
-    document.getElementById ("reviewsList").innerHTML = <p>Arvosteluja ei ole tällä hetkellä saatavilla.</p>
-
-
-loadApiData();
-
+if (highRatingsCheckbox) {
+    highRatingsCheckbox.checked = localStorage.getItem("highRatings") === "true";
+    highRatingsCheckbox.addEventListener("change", () => {
+        localStorage.setItem("highRatings", String(highRatingsCheckbox.checked));
+        if (allReviews.length) renderReviews();
+    });
+}
+if (calendarBody || document.getElementById("saunaList")) loadApiData();
+if (reviewsList) loadReviews();
